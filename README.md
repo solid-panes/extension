@@ -1,10 +1,11 @@
-# Solid JSON Viewer (browser extension) 0.0.4
+# Solid JSON Viewer (browser extension) 0.0.5
 
 A small **pane host** for the browser: it opens JSON, Markdown and mind map pages with the same panes the SolidOS data browser uses, bundled inside the extension.
 
 - **JSON, JSON-LD and JSON Lines**: a lazy tree, a sortable table, numbered raw text, search, a JSONPath box, a schema panel, exact big numbers, Level 1–4, breadcrumbs, and JSON-LD `@type` badges and `@id` links.
 - **Markdown notes**: a clean page with headings, lists, task boxes, tables, code and `[[links]]` to the note beside it.
 - **Mindstr mind maps**: the map drawn from its JSON-LD, with pan and zoom; a node that links to another map opens it.
+- **People**: a JSON-LD page that describes a person, as a card: name, job, organisation and contact details.
 
 When more than one pane fits a page (a mind map is also JSON) there is a **tab bar** at the top, and the last choice is remembered. In the bottom right corner a **Viewer / Raw** switch goes back to the page as the browser showed it, and **Open in SolidOS** opens the same address in the [SolidOS data browser](https://solidos.org/docs/browser/).
 
@@ -12,11 +13,12 @@ Landing page: **https://solid-panes.github.io/extension/**
 
 ## The panes
 
-Each pane is the file from its own repository, copied in byte for byte. All the adapting to a browser page is in `content.js` and `host/`.
+Each pane is the file from its own repository, copied in byte for byte (the Person pane is written here). All the adapting to a browser page is in `content.js` and `host/`.
 
 | Pane | File | Opens | Licence | Source |
 |---|---|---|---|---|
 | Mind map | `mindstr-pane.js` | A JSON page that is a Mindstr map: its top level has `nodes` and `connections` in the `https://mindstr.org/ns#` vocabulary (the pane's own test) | AGPL-3.0-or-later | https://github.com/solid-panes/mindstr |
+| Person | `person-pane.js` | A JSON-LD page that describes a person: a node of type `Person` (schema.org or FOAF) as the document, in its `@graph`, or as its `mainEntity` / `about` / `primaryTopic` (the pane's own test). A card with name, job, organisation and contact details; a switcher when the file has several people. Remote pictures are not loaded | AGPL-3.0-or-later | this repository |
 | Notes | `notes-pane.js` | Markdown pages | MIT (`notes-pane.LICENSE`) | https://github.com/solid-panes/notes |
 | JSON | `json-pane.js` | Any JSON or JSON Lines page | AGPL-3.0-or-later | https://github.com/solid-panes/json |
 
@@ -32,6 +34,7 @@ Exactly what that means:
   - JSON pane: given the text directly. Its picture previews and its "peek" at a linked document are switched off.
   - Notes pane: its read of the note is answered from the page. Its read of the folder listing (for previous / next) and its check that a `[[link]]` exists are refused, so there is no previous / next, and a `[[name]]` link points at `name.md` beside the note without being checked.
   - Mind map pane: its read of the map is answered from the page.
+- **Pictures of people are not loaded.** The Person pane shows initials and an "open picture" link; only a picture held in the document itself (a `data:` address) is drawn.
 - **Pictures in Markdown are not loaded.** The Notes pane does not draw pictures: `![a tree](https://example.org/tree.png)` is shown as `!` and a link with the text "a tree". The picture is requested only if you click the link, as with any link.
 - **Links are ordinary links.** A link in a note, a node that opens another map and a link to another JSON document all load the new page in the normal way (`location.assign` or the link itself), and the extension then draws that page if it is a kind it knows. Links to other sites from a mind map open in a new tab. **Open in SolidOS** is a link to `https://solidos.org/docs/browser/?uri=` followed by the page's address: that site sees the address only if you click it. The link can be switched off in the options.
 - **Styles load nothing.** The panes' CSS names no fonts or pictures to fetch, and the host takes out any `url(...)` or `@import` before it uses a pane's CSS.
@@ -71,12 +74,13 @@ Right-click the toolbar icon (or open the extension's details) and choose **Opti
 - **JSON Lines**: `application/jsonl`, `application/x-ndjson`, `application/ndjson`, `application/json-seq`, `application/x-jsonlines`, where the browser shows them as a page (Chromium downloads content types it does not know, and a download never reaches an extension). A JSON Lines file served as `application/json` is taken over like any JSON page, and the viewer reads it line by line; there a line that does not parse is an error row in place.
 - **Markdown**: `text/markdown` or `text/x-markdown`, or a `text/plain` page whose address ends in `.md` or `.markdown` (this is how raw.githubusercontent.com serves them).
 - **Mind maps**: a JSON page that the Mind map pane accepts. The host hands the pane's own `label()` the names of the document's top-level keys, expanded with the document's inline `@context`; the pane says yes when `nodes` and `connections` are both in the Mindstr vocabulary. Such a page gets two tabs, Mind map and JSON.
+- **People**: a JSON page that the Person pane accepts. Its `label()` reads the page text the host already has (`context.source.text`) and says yes when a node of type `Person` (schema.org or FOAF) is the document, an item of its `@graph`, or its `mainEntity` / `about` / `primaryTopic`; the text must also contain `@context`. Such a page gets two tabs, Person and JSON. The card opens on the person the address's `#fragment` names, else the first; a file with several people has a switcher. A person only mentioned deeper down (an author, a founder) does not count.
 - Nothing else. HTML pages, and text files that are neither JSON nor called `.md`, are left alone. An invalid JSON response gets an error card with the line and column.
 
 ## How it works
 
 - `content.js` (with the modules in `host/`) runs at `document_start` on every page and returns at once unless the content type matches. For a page it knows, it hides the page (so the raw text does not flash), waits for the body, takes the text of the single `<pre>`, loads the panes that could fit from the extension with `import()`, and asks each one's `label(subject, context)`. The first that fits is drawn in place of the page; the others are drawn when their tab is first chosen, and kept, so switching back is instant. The original page is kept for **Raw**.
-- **The shim** gives every pane the same `subject` (`uri`, `value`, `doc()`) and `context`: `dom`; `session.store` with `sym`, `each`, `any`, `statementsMatching` and `fetcher._fetch` / `fetcher.load` (only what the three panes call); `getOutliner().GotoSubject` and `navigate`, both of which are `location.assign`; and the JSON pane's hooks `source`, `shadow`, `imagePreviews: false`, `peek: false`. The content script's own `fetch` is replaced by the same answer-from-the-page function, for a pane that calls `fetch` by name; the page's `fetch` is a different object and is not touched.
+- **The shim** gives every pane the same `subject` (`uri`, `value`, `doc()`) and `context`: `dom`; `session.store` with `sym`, `each`, `any`, `statementsMatching` and `fetcher._fetch` / `fetcher.load` (only what the three panes call); `getOutliner().GotoSubject` and `navigate`, both of which are `location.assign`; and the hooks `source` (also read by the Person pane's `label()`), `shadow`, `imagePreviews: false`, `peek: false`. The content script's own `fetch` is replaced by the same answer-from-the-page function, for a pane that calls `fetch` by name; the page's `fetch` is a different object and is not touched.
 - **Styles under a strict page policy.** Every pane is drawn inside a shadow root. A pane puts its CSS in a `<style>` element, which a strict `Content-Security-Policy` (for example `default-src 'none'`) blocks; so before the pane goes into the page the host moves each `<style>` into a constructed stylesheet, which the policy allows, and watches for any added later. (The JSON pane does this for itself.) The tab icons are the panes' own SVG icons rebuilt as elements, since an `<img>` with a `data:` address would be blocked too.
 - The three pane files are listed in `web_accessible_resources` so the content script can import them; a page can therefore tell the extension is installed.
 
@@ -95,6 +99,7 @@ Right-click the toolbar icon (or open the extension's details) and choose **Opti
 | `host/controls.js` | The tab bar, the Open in SolidOS link and the Viewer / Raw switch |
 | `content.js` | The entry point: hides the page, calls the modules in order, keeps track of which pane is showing |
 | `json-pane.js`, `notes-pane.js`, `mindstr-pane.js` | The panes, copied unchanged by `node tools/copy-pane.mjs` |
+| `person-pane.js` | The Person pane, written in this repository (not a copy) |
 | `panes.json`, `notes-pane.LICENSE` | Written by the same tool: where each pane came from (repository, commit, SHA-256), and the Notes pane's MIT licence |
 | `options.html`, `options.js`, `options.css` | The options page |
 | `icons/` | `icon.svg` and the PNGs drawn from it by `node tools/make-icons.mjs` |
@@ -104,6 +109,10 @@ The host files are plain scripts, listed in order in the manifest's `content_scr
 Not part of the extension (nothing in `manifest.json` refers to them; leave them out of a store package): `index.html` and `og.png` (the landing page and its share picture, served by GitHub Pages), `.nojekyll`, and the rest of `tools/` (`og.html`, `og.mjs`, `og-sample.json`, `og-emblem.svg`, `atkinson.woff2`; `node tools/og.mjs` redraws `og.png`).
 
 ## Changes
+
+### 0.0.5
+
+- Person pane: a JSON-LD page that describes a person opens as a card (Person and JSON tabs); no remote pictures loaded
 
 ### 0.0.4
 

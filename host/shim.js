@@ -58,7 +58,7 @@
       session: { store },
       getOutliner: () => ({ GotoSubject: node => go(typeof node === 'string' ? node : node.value || node.uri) }),
       navigate: go,
-      // the JSON pane's own hooks
+      // the JSON pane's own hooks (source is also what the Person pane's label() reads)
       shadow: true, // styles as a constructed sheet inside a shadow root: page CSP cannot block them
       source: { text, contentType: type, url: location.href },
       imagePreviews: false, // no picture loads, even on hover

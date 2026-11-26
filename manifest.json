@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Solid JSON Viewer",
   "short_name": "JSON Viewer",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Shows JSON, JSON-LD and JSON Lines as a tree or table, Markdown notes and Mindstr mind maps. No network requests, no data collected.",
   "author": "Melvin Carvalho",
   "homepage_url": "https://solid-panes.github.io/json/",
@@ -32,7 +32,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["json-pane.js", "notes-pane.js", "mindstr-pane.js"],
+      "resources": ["json-pane.js", "notes-pane.js", "mindstr-pane.js", "person-pane.js"],
       "matches": ["<all_urls>"]
     }
   ],

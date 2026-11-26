@@ -3,7 +3,8 @@
 //
 // pane-list.js — the panes bundled in the extension, most specific first. Read by content.js (to
 // choose a pane for the page) and by the options page (the on/off list). The pane files themselves
-// are copied in unchanged by tools/copy-pane.mjs, which records where each came from in panes.json.
+// are copied in unchanged by tools/copy-pane.mjs, which records where each came from in panes.json
+// (person-pane.js is the exception: it is written here, in this repository).
 //   kind      the sort of page the host offers the pane: 'json' (JSON, JSON Lines) or 'markdown'
 //   needs     text the page must contain before the pane's file is loaded at all
 //   trustKind true: the host's own page test is enough; false: the pane's label() decides
@@ -28,6 +29,17 @@ globalThis.SOLID_PANE_LIST = [
     trustKind: true,
     licence: 'MIT',
     source: 'https://github.com/solid-panes/notes'
+  },
+  {
+    name: 'person-card',
+    file: 'person-pane.js',
+    title: 'Person',
+    opens: 'People: JSON-LD that describes a person (schema.org or FOAF), as a card',
+    kind: 'json',
+    needs: 'Person',
+    trustKind: false,
+    licence: 'AGPL-3.0-or-later',
+    source: 'https://github.com/solid-panes/extension'
   },
   {
     name: 'json-viewer',

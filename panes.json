@@ -1,5 +1,5 @@
 {
-  "note": "Written by tools/copy-pane.mjs. Each file is an unchanged copy of the one in its repository.",
+  "note": "Written by tools/copy-pane.mjs. Each file is an unchanged copy of the one in its repository; person-pane.js is written in this repository (entry added by hand).",
   "panes": [
     {
       "file": "mindstr-pane.js",
@@ -20,6 +20,14 @@
       "source": "~/remote/github.com/solid-panes/notes/notes-pane.js",
       "bytes": 15115,
       "sha256": "bed45305786cb9ca3854f51b5b300c7c3ef02a5d72c3940f4b2bbc2faeb89623"
+    },
+    {
+      "file": "person-pane.js",
+      "licence": "AGPL-3.0-or-later",
+      "repository": "https://github.com/solid-panes/extension",
+      "source": "this repository",
+      "bytes": 18662,
+      "sha256": "1574c8dbe5d77e01c81f2f8177ee3eaff9483fb67246bc080a9c972b9e5714b9"
     },
     {
       "file": "json-pane.js",

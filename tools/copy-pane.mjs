@@ -43,5 +43,15 @@ for (const p of PANES) {
   })
   console.log('copied', from, '->', p.file, body.length, 'bytes, sha256', sha256)
 }
-writeFileSync(join(here, 'panes.json'), JSON.stringify({ note: 'Written by tools/copy-pane.mjs. Each file is an unchanged copy of the one in its repository.', panes: record }, null, 2) + '\n')
+// panes written in this repository (person-pane.js) are not copies: their entries are kept, with size and hash refreshed
+let note = 'Written by tools/copy-pane.mjs. Each file is an unchanged copy of the one in its repository.'
+try {
+  const old = JSON.parse(readFileSync(join(here, 'panes.json'), 'utf8'))
+  for (const p of old.panes.filter(p => p.source === 'this repository')) {
+    const body = readFileSync(join(here, p.file))
+    record.splice(Math.max(0, record.length - 1), 0, Object.assign({}, p, { bytes: body.length, sha256: createHash('sha256').update(body).digest('hex') })) // before the JSON pane, as in pane-list.js
+    note = old.note
+  }
+} catch (e) {}
+writeFileSync(join(here, 'panes.json'), JSON.stringify({ note, panes: record }, null, 2) + '\n')
 console.log('wrote panes.json')
