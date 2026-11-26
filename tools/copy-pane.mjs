@@ -1,9 +1,10 @@
 // Copies the bundled panes, byte for byte, from their own repositories into the extension, and
 // writes panes.json: where each file came from, at which commit, and its SHA-256.
-//   node tools/copy-pane.mjs                      copy all three from the default folders
-//   node tools/copy-pane.mjs json=path/to/json-pane.js notes=... mindstr=...   other sources
+//   node tools/copy-pane.mjs                      copy them all from the default folders
+//   node tools/copy-pane.mjs json=path/to/json-pane.js notes=... mindstr=... profile=...   other sources
+// It also copies the vendored rdflib build (the files the pane runner uses), unchanged, into vendor/.
 // Nothing in a pane is edited; all adapting to the browser page is in content.js and host/.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
@@ -11,8 +12,9 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(dirname(fileURLToPath(import.meta.url)))
-// also: the Notes pane's MIT licence text travels with it, as notes-pane.LICENSE (the pane file has no licence header)
+// also: the MIT licence text of the Notes and Profile panes travels with them, as notes-pane.LICENSE and profile-pane.LICENSE
 const PANES = [
+  { key: 'profile', file: 'profile-pane.js', from: join(homedir(), 'remote', 'github.com', 'solid-panes', 'profile', 'profile-pane.js'), licence: 'MIT', licenceFile: 'profile-pane.LICENSE' },
   { key: 'mindstr', file: 'mindstr-pane.js', from: join(here, '..', '2026-11-25-mindstr-repo', 'mindstr-pane.js'), licence: 'AGPL-3.0-or-later' },
   { key: 'notes', file: 'notes-pane.js', from: join(homedir(), 'remote', 'github.com', 'solid-panes', 'notes', 'notes-pane.js'), licence: 'MIT', licenceFile: 'notes-pane.LICENSE' },
   { key: 'json', file: 'json-pane.js', from: join(here, '..', '2026-11-26-json-repo', 'json-pane.js'), licence: 'AGPL-3.0-or-later' }
@@ -53,5 +55,29 @@ try {
     note = old.note
   }
 } catch (e) {}
-writeFileSync(join(here, 'panes.json'), JSON.stringify({ note, panes: record }, null, 2) + '\n')
+// the library a pane with store: 'rdf' needs (host/store.js): rdflib's browser build and the part of it that reads JSON-LD
+const VENDOR = {
+  dir: 'vendor/rdflib-2.4.1',
+  from: join(here, '..', '2026-11-25-pane-runner', 'vendor', 'rdflib-2.4.1'),
+  name: 'rdflib',
+  version: '2.4.1',
+  repository: 'https://github.com/linkeddata/rdflib.js',
+  licence: 'MIT (rdflib); 515.rdflib.min.js is its JSON-LD part: jsonld.js, BSD-3-Clause, with the others named in its LICENSE.txt',
+  files: ['rdflib.min.js', 'rdflib.min.js.LICENSE.txt', '515.rdflib.min.js', '515.rdflib.min.js.LICENSE.txt']
+}
+mkdirSync(join(here, VENDOR.dir), { recursive: true })
+const vendor = [{
+  name: VENDOR.name,
+  version: VENDOR.version,
+  licence: VENDOR.licence,
+  repository: VENDOR.repository,
+  source: tilde(resolve(VENDOR.from)),
+  files: VENDOR.files.map(f => {
+    const body = readFileSync(join(VENDOR.from, f))
+    writeFileSync(join(here, VENDOR.dir, f), body)
+    console.log('copied', join(VENDOR.from, f), '->', VENDOR.dir + '/' + f, body.length, 'bytes')
+    return { file: VENDOR.dir + '/' + f, bytes: body.length, sha256: createHash('sha256').update(body).digest('hex') }
+  })
+}]
+writeFileSync(join(here, 'panes.json'), JSON.stringify({ note, panes: record, vendor }, null, 2) + '\n')
 console.log('wrote panes.json')

@@ -16,6 +16,7 @@
 //   host/config.js    which features are on          host/styles.js    CSS under a strict page policy
 //   host/detect.js    what kind of page this is      host/panes.js     which panes fit; mounting one
 //   host/settings.js  what the user has chosen       host/controls.js  tabs, Open in SolidOS, Viewer / Raw
+//   host/store.js     a real RDF store, when needed  host/images.js    remote pictures wait for a click
 // Owns: the order of events, hiding the page until the viewer is ready, and which pane is showing.
 // Must not: hold detail that belongs to a module above.
 (() => {
@@ -70,7 +71,7 @@
     const select = (i, remember) => {
       active = i
       if (!fits[i].el) { // drawn the first time it is chosen, and kept, so switching back is instant
-        fits[i].el = H.panes.mount(fits[i], subject, context)
+        fits[i].el = H.panes.mount(fits[i])
         fits[i].el.id = 'pane-' + fits[i].info.name
         if (tabs) { fits[i].el.setAttribute('role', 'tabpanel'); fits[i].el.setAttribute('aria-label', fits[i].label) }
         document.body.insertBefore(fits[i].el, raw)

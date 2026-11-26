@@ -2,6 +2,16 @@
   "note": "Written by tools/copy-pane.mjs. Each file is an unchanged copy of the one in its repository; person-pane.js is written in this repository (entry added by hand).",
   "panes": [
     {
+      "file": "profile-pane.js",
+      "licence": "MIT",
+      "repository": "https://github.com/solid-panes/profile",
+      "commit": "8963ac8dd48b1edeab909922b4d2cee69bf4f46d",
+      "changedSinceCommit": false,
+      "source": "~/remote/github.com/solid-panes/profile/profile-pane.js",
+      "bytes": 42324,
+      "sha256": "f89a137de3c0f09ce86bffa5f354517bd6c8d9c9958c6535f53a3aa29a78e571"
+    },
+    {
       "file": "mindstr-pane.js",
       "licence": "AGPL-3.0-or-later",
       "repository": "https://github.com/solid-panes/mindstr",
@@ -38,6 +48,37 @@
       "source": "~/scratch/2026-11-26-json-repo/json-pane.js",
       "bytes": 147087,
       "sha256": "ed01b3a1b3b3d346751d7a0918722a7870024250c99c79061091073eedb426f3"
+    }
+  ],
+  "vendor": [
+    {
+      "name": "rdflib",
+      "version": "2.4.1",
+      "licence": "MIT (rdflib); 515.rdflib.min.js is its JSON-LD part: jsonld.js, BSD-3-Clause, with the others named in its LICENSE.txt",
+      "repository": "https://github.com/linkeddata/rdflib.js",
+      "source": "~/scratch/2026-11-25-pane-runner/vendor/rdflib-2.4.1",
+      "files": [
+        {
+          "file": "vendor/rdflib-2.4.1/rdflib.min.js",
+          "bytes": 274440,
+          "sha256": "55016f8973f6dc762593b4a26d357fa50e6a82d6c7a139bd466863722a2f7b5b"
+        },
+        {
+          "file": "vendor/rdflib-2.4.1/rdflib.min.js.LICENSE.txt",
+          "bytes": 225,
+          "sha256": "b9ab881eb06d079d3d451180fe1b9fb27c46aa76fed6ee86f34b284b8f8b9cd1"
+        },
+        {
+          "file": "vendor/rdflib-2.4.1/515.rdflib.min.js",
+          "bytes": 116577,
+          "sha256": "13996460e5f0039c4389cbb2cf49a76689401be80608f6f9348f4ea38577f9c0"
+        },
+        {
+          "file": "vendor/rdflib-2.4.1/515.rdflib.min.js.LICENSE.txt",
+          "bytes": 2222,
+          "sha256": "bcb5ffd5bfef1097ca40bc0b52b692a7f63e8ca330a33ae0e4ff129f201e8a4a"
+        }
+      ]
     }
   ]
 }

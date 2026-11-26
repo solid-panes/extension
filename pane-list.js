@@ -8,7 +8,23 @@
 //   kind      the sort of page the host offers the pane: 'json' (JSON, JSON Lines) or 'markdown'
 //   needs     text the page must contain before the pane's file is loaded at all
 //   trustKind true: the host's own page test is enough; false: the pane's label() decides
+//   store     'rdf': the pane reads a real RDF store, so the page is read into one (host/store.js,
+//             which loads the vendored rdflib then and only then); without it, the light stub
+//   pictures  'click': the pane draws <img>; a remote one waits for a click (host/images.js)
 globalThis.SOLID_PANE_LIST = [
+  {
+    name: 'profile-view',
+    file: 'profile-pane.js',
+    title: 'Profile',
+    opens: 'Profiles: JSON-LD about a person, drawn by the SolidOS profile pane',
+    kind: 'json',
+    needs: 'Person',
+    trustKind: false,
+    store: 'rdf',
+    pictures: 'click',
+    licence: 'MIT',
+    source: 'https://github.com/solid-panes/profile'
+  },
   {
     name: 'mindstr',
     file: 'mindstr-pane.js',
