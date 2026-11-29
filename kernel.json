@@ -1,0 +1,12 @@
+{
+  "name": "kernel",
+  "repo": "https://github.com/solid-panes/json",
+  "commit": "4b7162a52b314cf4502db1129ecb81b88068cacf",
+  "files": {
+    "host/detect.js": "675ace00e6fcee9d5852ff9378076d51a4a623fd7fb8789f4926225309feb84c",
+    "host/styles.js": "8ead4a8562333cd46e77515d026b3ff8306437ffef90ee2c1e64814d1b21a228",
+    "host/shim.js": "478e0a398b6afd3dfe5dabb1a8d712231bbb2eacbaf7be6398842d721c5b10e4",
+    "host/panes.js": "d61b19d4d70a5cfcea9469746abe59eaf60716a5e5645d4a6c9e6eb879f6deb6",
+    "host/controls.js": "9668bce65b7c5c889b8b03da89f7a9f946fcdc2bebbc73463c0cafe76e66f500"
+  }
+}

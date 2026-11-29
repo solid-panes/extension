@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 Melvin Carvalho
 //
-// host/controls.js — the host's own controls: the pane tabs at the top, and in the corner the
-// "Open in SolidOS" link and the Viewer / Raw switch.
-// Owns: how the controls look (one look for both: a grey pill with a white chip on the chosen
-// button; every button is 44 px high) and their keyboard handling. Each is in a shadow root.
+// host/controls.js — the viewer's own controls, in the corner: the "Open in SolidOS" link and the
+// Viewer / Raw switch.
+// Owns: how a control looks (a grey pill with a white chip on the chosen button; every button is
+// 44 px high). Each is in a shadow root. H.controls.pill(className) gives a host that adds
+// controls of its own (a tab bar, say) a shadow root with the same look.
 // Must not: show or hide panes, keep state, or read settings; a control only reports what was
 // chosen through the callback it is given (content.js acts on it). Nothing is requested: the
 // SolidOS link is only a link.
@@ -30,67 +31,6 @@
     const root = host.attachShadow({ mode: 'open' })
     H.styles.adopt(root, PILL_CSS)
     return { host, root }
-  }
-
-  // A pane's icon is a data: URI holding an SVG. An <img> with it would be blocked by a strict page
-  // policy, so the SVG is rebuilt as elements: shapes and their plain attributes only.
-  function iconOf (pane) {
-    try {
-      const uri = String(pane.icon || '')
-      if (!/^data:image\/svg\+xml[;,]/i.test(uri)) return null
-      const body = uri.slice(uri.indexOf(',') + 1)
-      const src = new DOMParser().parseFromString(/;base64,/i.test(uri.slice(0, uri.indexOf(',') + 1)) ? atob(body) : decodeURIComponent(body), 'image/svg+xml').documentElement
-      if (!src || src.localName !== 'svg') return null
-      const copy = from => {
-        if (!/^(svg|g|path|rect|circle|ellipse|line|polyline|polygon)$/.test(from.localName)) return null
-        const to = document.createElementNS('http://www.w3.org/2000/svg', from.localName)
-        for (const a of from.attributes) if (/^(viewBox|d|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|width|height|points|transform|fill|stroke|opacity|fill-rule|clip-rule|(fill|stroke)-[a-z]+)$/.test(a.name) && !/url\(/i.test(a.value)) to.setAttribute(a.name, a.value)
-        for (const c of from.children) { const k = copy(c); if (k) to.appendChild(k) }
-        return to
-      }
-      const svg = copy(src)
-      svg.setAttribute('width', '18'); svg.setAttribute('height', '18'); svg.setAttribute('aria-hidden', 'true')
-      return svg
-    } catch (e) { return null }
-  }
-
-  // The pane tabs: icon and label for each pane that fits; arrows, Home and End move between them.
-  // Returns { host, mark(i) }; onChoose(i) is called when a tab is picked.
-  function tabBar (fits, onChoose) {
-    const { host, root } = pillRoot('jsonviewer-tabs')
-    const strip = document.createElement('div')
-    strip.className = 'strip'
-    const box = document.createElement('div')
-    box.className = 't'
-    box.setAttribute('role', 'tablist')
-    box.setAttribute('aria-label', 'Show as')
-    const buttons = fits.map((f, i) => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.setAttribute('role', 'tab')
-      b.dataset.pane = f.info.name
-      b.setAttribute('aria-controls', 'pane-' + f.info.name)
-      const icon = iconOf(f.pane)
-      if (icon) b.append(icon)
-      const span = document.createElement('span')
-      span.textContent = f.label
-      b.append(span)
-      b.addEventListener('click', () => onChoose(i))
-      b.addEventListener('keydown', e => {
-        const n = fits.length
-        const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % n : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i + n - 1) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1
-        if (to < 0 || e.altKey || e.ctrlKey || e.metaKey) return
-        e.preventDefault()
-        onChoose(to)
-        buttons[to].focus()
-      })
-      box.append(b)
-      return b
-    })
-    strip.append(box)
-    root.append(strip)
-    const mark = at => buttons.forEach((b, i) => { b.setAttribute('aria-selected', String(i === at)); b.tabIndex = i === at ? 0 : -1 })
-    return { host, mark }
   }
 
   // "Open in SolidOS": a plain link to the SolidOS data browser with this page's address. Only a
@@ -151,5 +91,5 @@
     return host
   }
 
-  H.controls = { tabBar, corner }
+  H.controls = { corner, pill: pillRoot }
 })()

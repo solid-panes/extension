@@ -2,10 +2,15 @@
 // Copyright (c) 2026 Melvin Carvalho
 //
 // host/panes.js — the bundled panes: which of them fit the page, and drawing one.
-// Owns: choosing from the list (config.js, less those switched off), loading a pane's file from the
-// extension, asking its label(), and mounting what it renders in a shadow root. A pane marked
-// store: 'rdf' is asked with the real store and its subject (store.js) in place of the stub; one
-// marked pictures: 'click' draws with a document that holds remote pictures back (images.js).
+// Owns: choosing from the list (H.config.panes, less those switched off), getting a pane, asking
+// its label(), and mounting what it renders in a shadow root.
+// Three hooks, all optional, let a host with more panes build on this file unchanged:
+//   H.loadPane(info)  returns (a promise of) the pane for a list entry. Without it the pane is
+//                     taken from H.paneFiles[info.file], where the one-file build puts the JSON pane.
+//   H.store           a pane marked store: 'rdf' is asked with a real store and its subject; with
+//                     no H.store such a pane is not offered.
+//   H.images          a pane marked pictures: 'click' draws with a document that holds remote
+//                     pictures back; with no H.images it draws with the plain document.
 // Must not: edit or patch a pane (the files are unchanged copies), build the subject or context
 // (shim.js), or decide which pane is showing (content.js).
 (() => {
@@ -26,13 +31,15 @@
         let s = subject
         let c = context
         if (p.store === 'rdf') {
+          if (!H.store) continue // no store in this host: the pane is not offered
           const real = await H.store.open(context.source.text, context)
           if (!real) continue // not linked data that can be read without a request: the pane is not offered
           s = real.subject
           c = real.context
         }
-        if (p.pictures === 'click') c = Object.assign({}, c, { dom: H.images.dom() })
-        const { default: pane } = await import(H.api.runtime.getURL(p.file))
+        if (p.pictures === 'click' && H.images) c = Object.assign({}, c, { dom: H.images.dom() })
+        const pane = await (H.loadPane ? H.loadPane(p) : (H.paneFiles || {})[p.file])
+        if (!pane) continue
         let label = null
         try { label = pane.label(s, c) } catch (e) {}
         if (!label && p.trustKind) label = p.title
@@ -52,7 +59,7 @@
       const host = document.createElement('div')
       host.className = 'pane-host'
       host.dataset.pane = fit.info.name
-      const held = fit.info.pictures === 'click'
+      const held = fit.info.pictures === 'click' && !!H.images
       H.styles.lift(host.attachShadow({ mode: 'open' }), view, HOST_CSS + (fit.info.store === 'rdf' ? SOLIDOS_CSS : '') + (held ? H.images.CSS : ''))
       if (held) H.images.watch(host.shadowRoot)
       return host

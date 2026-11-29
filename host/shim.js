@@ -6,8 +6,8 @@
 // panes call is here.
 // The fetch guard: the page's own address is answered from the text on the page; every other
 // address is refused, so nothing is requested.
-// Must not: make a request, or touch the page's own JavaScript world (the fetch replaced below is
-// the content script's own global; the page's fetch is a different object).
+// Must not: make a request, touch the page's own JavaScript world, or change any global of the
+// script world it runs in (fetch included).
 (() => {
   const H = globalThis.SOLID_PANE_HOST
 
@@ -28,9 +28,9 @@
       }
       return Promise.reject(new TypeError('The extension makes no network requests; not fetched: ' + (url || input)))
     }
-    // A pane that calls fetch() by name gets the same answer. This is the content script's own
-    // global (extensions run in a world of their own): the page's fetch is not touched.
-    try { globalThis.fetch = pageFetch } catch (e) {}
+    // The script world's own fetch is left as it is: a pane is handed pageFetch (store.fetcher._fetch).
+    // A host whose panes call fetch() by name can replace the global itself; the kernel never does,
+    // because it may share its world with another extension's scripts.
 
     // What a store would hold after reading the page: for a JSON object, one statement for each
     // top-level key, expanded with the document's own inline @context (a remote context is not

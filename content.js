@@ -10,6 +10,10 @@
 // network requests and sends nothing anywhere: a pane that fetches the page's own address is
 // answered from the text on the page, and any other fetch is refused.
 //
+// Five of the parts (detect, shim, styles, panes, controls) are the kernel's: unchanged copies from
+// https://github.com/solid-panes/json , pinned in kernel.json (tools/copy-kernel.mjs). The rest,
+// with host/extras.js (pane loading, fetch by name, the tab bar), are this extension's own.
+//
 // The manifest loads these as plain scripts, in this order, each adding its part to
 // SOLID_PANE_HOST (in the content script's own world, which the page cannot see):
 //   pane-list.js      which panes are bundled        host/shim.js      subject, context, fetch guard

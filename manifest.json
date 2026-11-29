@@ -27,6 +27,7 @@
         "host/styles.js",
         "host/panes.js",
         "host/controls.js",
+        "host/extras.js",
         "content.js"
       ],
       "run_at": "document_start"
