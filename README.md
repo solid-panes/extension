@@ -6,6 +6,7 @@ A small **pane host** for the browser: it opens JSON, Markdown and mind map page
 - **Markdown notes**: a clean page with headings, lists, task boxes, tables, code and `[[links]]` to the note beside it.
 - **Mindstr mind maps**: the map drawn from its JSON-LD, with pan and zoom; a node that links to another map opens it.
 - **People**: a JSON-LD page that describes a person, as a card: name, job, organisation and contact details.
+- **Organisations**: a JSON-LD page that is about an organisation, as a card: name, kind, founding date, contact details and members, each member a link to that person.
 - **Profiles**: the same page drawn by the SolidOS Profile pane, as SolidOS shows a profile: photo, name, role, bio, resume, projects, friends, accounts, skills, languages and contact details.
 
 When more than one pane fits a page (a mind map is also JSON) there is a **tab bar** at the top, and the last choice is remembered. In the bottom right corner a **Viewer / Raw** switch goes back to the page as the browser showed it, and **Open in SolidOS** opens the same address in the [SolidOS data browser](https://solidos.org/docs/browser/).
@@ -19,6 +20,7 @@ Each pane is the file from its own repository, copied in byte for byte (the Pers
 | Pane | File | Opens | Licence | Source |
 |---|---|---|---|---|
 | Profile | `profile-pane.js` | A JSON-LD page about a person: the node the address names (`…/card.jsonld#me`), or the document's main person, has the type `Person` (FOAF or schema.org) or `vcard:Individual`, or the address is profile-shaped (`…/profile/card`); the pane's own test, asked with a real RDF store | MIT (`profile-pane.LICENSE`) | https://github.com/solid-panes/profile |
+| Organisation | `organization-pane.js` | A JSON-LD page that is about an organisation (schema.org `Organization` or one of its kinds, FOAF, vCard or the W3C Organization ontology): the address names it, or the document declares it as its main entity (in either direction), or the document is that one node, or no person is described beside it (the pane's own test). A profile that only mentions an employer does not get the tab. A card with name, kind, description, founding date, contact details, the organisations it belongs to and contains, and its members; remote pictures are not loaded. It is the first tab when it is offered | AGPL-3.0-or-later | this repository |
 | Mind map | `mindstr-pane.js` | A JSON page that is a Mindstr map: its top level has `nodes` and `connections` in the `https://mindstr.org/ns#` vocabulary (the pane's own test) | AGPL-3.0-or-later | https://github.com/solid-panes/mindstr |
 | Person | `person-pane.js` | A JSON-LD page that describes a person: a node of type `Person` (schema.org or FOAF) as the document, in its `@graph`, or as its `mainEntity` / `about` / `primaryTopic` (the pane's own test). A card with name, job, organisation and contact details; a switcher when the file has several people. Remote pictures are not loaded | AGPL-3.0-or-later | this repository |
 | Notes | `notes-pane.js` | Markdown pages | MIT (`notes-pane.LICENSE`) | https://github.com/solid-panes/notes |
@@ -77,7 +79,8 @@ Right-click the toolbar icon (or open the extension's details) and choose **Opti
 - **JSON Lines**: `application/jsonl`, `application/x-ndjson`, `application/ndjson`, `application/json-seq`, `application/x-jsonlines`, where the browser shows them as a page (Chromium downloads content types it does not know, and a download never reaches an extension). A JSON Lines file served as `application/json` is taken over like any JSON page, and the viewer reads it line by line; there a line that does not parse is an error row in place.
 - **Markdown**: `text/markdown` or `text/x-markdown`, or a `text/plain` page whose address ends in `.md` or `.markdown` (this is how raw.githubusercontent.com serves them).
 - **Mind maps**: a JSON page that the Mind map pane accepts. The host hands the pane's own `label()` the names of the document's top-level keys, expanded with the document's inline `@context`; the pane says yes when `nodes` and `connections` are both in the Mindstr vocabulary. Such a page gets two tabs, Mind map and JSON.
-- **Profiles**: a JSON-LD page that the Profile pane accepts (see "The real store" below). It is the first tab, before Person and JSON.
+- **Profiles**: a JSON-LD page that the Profile pane accepts (see "The real store" below). It comes before Person and JSON, and after Organisation when that tab is offered.
+- **Organisations**: a JSON-LD page that the Organisation pane accepts: one that is about an organisation, not one that merely mentions it. It is the first tab, before Profile and Person.
 - **People**: a JSON page that the Person pane accepts. Its `label()` reads the page text the host already has (`context.source.text`) and says yes when a node of type `Person` (schema.org or FOAF) is the document, an item of its `@graph`, or its `mainEntity` / `about` / `primaryTopic`; the text must also contain `@context`. Such a page gets two tabs, Person and JSON. The card opens on the person the address's `#fragment` names, else the first; a file with several people has a switcher. A person only mentioned deeper down (an author, a founder) does not count.
 - Nothing else. HTML pages, and text files that are neither JSON nor called `.md`, are left alone. An invalid JSON response gets an error card with the line and column.
 
@@ -108,6 +111,7 @@ Right-click the toolbar icon (or open the extension's details) and choose **Opti
 | `json-pane.js`, `notes-pane.js`, `mindstr-pane.js`, `profile-pane.js` | The panes, copied unchanged by `node tools/copy-pane.mjs` |
 | `vendor/rdflib-2.4.1/` | rdflib 2.4.1's browser build (`rdflib.min.js`, MIT) and its JSON-LD part (`515.rdflib.min.js`: jsonld.js, BSD-3-Clause, and the others in its `LICENSE.txt`), copied unchanged by the same tool from the pane runner; loaded only for a pane that needs a real store |
 | `person-pane.js` | The Person pane, written in this repository (not a copy) |
+| `organization-pane.js` | The Organisation pane, written in this repository (not a copy) |
 | `panes.json`, `notes-pane.LICENSE`, `profile-pane.LICENSE` | Written by the same tool: where each pane and vendored file came from (repository, commit or version, SHA-256), and the MIT licences of the Notes and Profile panes |
 | `options.html`, `options.js`, `options.css` | The options page |
 | `icons/` | `icon.svg` and the PNGs drawn from it by `node tools/make-icons.mjs` |
@@ -117,6 +121,12 @@ The host files are plain scripts, listed in order in the manifest's `content_scr
 Not part of the extension (nothing in `manifest.json` refers to them; leave them out of a store package): `index.html` and `og.png` (the landing page and its share picture, served by GitHub Pages), `.nojekyll`, and the rest of `tools/` (`og.html`, `og.mjs`, `og-sample.json`, `og-emblem.svg`, `atkinson.woff2`; `node tools/og.mjs` redraws `og.png`).
 
 ## Changes
+
+### 0.0.6
+
+- Organisation pane: a JSON-LD page that is about an organisation opens as a card, with its members as links (Organisation, Profile, Person and JSON tabs on a page that has all of them); offered only when an organisation is what the document is about; no remote pictures loaded
+- "Open in SolidOS" names the thing the document is about (its main entity in either direction, else `#me`, else `#this`), from the JSON viewer kernel 0.0.2
+- The kernel (the JSON viewer and its small host) now comes from https://github.com/solid-panes/json by pin (`kernel.json`); this repository is the panes viewer built on it
 
 ### 0.0.5
 

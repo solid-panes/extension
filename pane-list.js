@@ -4,7 +4,7 @@
 // pane-list.js — the panes bundled in the extension, most specific first. Read by content.js (to
 // choose a pane for the page) and by the options page (the on/off list). The pane files themselves
 // are copied in unchanged by tools/copy-pane.mjs, which records where each came from in panes.json
-// (person-pane.js is the exception: it is written here, in this repository).
+// (person-pane.js and organization-pane.js are the exceptions: they are written here, in this repository).
 //   kind      the sort of page the host offers the pane: 'json' (JSON, JSON Lines) or 'markdown'
 //   needs     text the page must contain before the pane's file is loaded at all
 //   trustKind true: the host's own page test is enough; false: the pane's label() decides
@@ -12,6 +12,16 @@
 //             which loads the vendored rdflib then and only then); without it, the light stub
 //   pictures  'click': the pane draws <img>; a remote one waits for a click (host/images.js)
 globalThis.SOLID_PANE_LIST = [
+  {
+    name: 'organization-card',
+    file: 'organization-pane.js',
+    title: 'Organisation',
+    opens: 'Organisations: JSON-LD that describes an organisation (schema.org, FOAF or vCard), as a card',
+    kind: 'json',
+    trustKind: false,
+    licence: 'AGPL-3.0-or-later',
+    source: 'https://github.com/solid-panes/extension'
+  },
   {
     name: 'profile-view',
     file: 'profile-pane.js',
@@ -45,16 +55,6 @@ globalThis.SOLID_PANE_LIST = [
     trustKind: true,
     licence: 'MIT',
     source: 'https://github.com/solid-panes/notes'
-  },
-  {
-    name: 'organization-card',
-    file: 'organization-pane.js',
-    title: 'Organisation',
-    opens: 'Organisations: JSON-LD that describes an organisation (schema.org, FOAF or vCard), as a card',
-    kind: 'json',
-    trustKind: false,
-    licence: 'AGPL-3.0-or-later',
-    source: 'https://github.com/solid-panes/extension'
   },
   {
     name: 'person-card',
