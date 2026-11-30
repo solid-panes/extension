@@ -35,7 +35,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["json-pane.js", "notes-pane.js", "mindstr-pane.js", "person-pane.js", "profile-pane.js", "vendor/rdflib-2.4.1/rdflib.min.js", "vendor/rdflib-2.4.1/515.rdflib.min.js"],
+      "resources": ["json-pane.js", "notes-pane.js", "mindstr-pane.js", "person-pane.js", "organization-pane.js", "profile-pane.js", "vendor/rdflib-2.4.1/rdflib.min.js", "vendor/rdflib-2.4.1/515.rdflib.min.js"],
       "matches": ["<all_urls>"]
     }
   ],
