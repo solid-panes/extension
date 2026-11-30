@@ -4,7 +4,8 @@
 // organization-pane.js — a read-only card for an organisation described in JSON-LD.
 // Applies to a document with a node whose @type (or type) is an Organization in schema.org (or one
 // of its common kinds), FOAF, vCard or the W3C Organization ontology: the document itself or an
-// item of its @graph. Opens on the organisation whose @id matches the fragment of the address,
+// item of its @graph. The tab is offered only when an organisation is what the document is about
+// (see aboutOrg). Opens on the organisation whose @id matches the fragment of the address,
 // else on the document's main entity, else on the first one; a file with several gets a small
 // switcher. Draws the name, kind, description, founding date, contact details, the organisations
 // it belongs to and contains, and its members: those it lists, and the things in the same file
@@ -82,6 +83,33 @@ const typesOf = n => isObj(n) ? list(n['@type'] != null ? n['@type'] : n.type).f
 const isOrg = n => typesOf(n).some(t => TYPES.has(t))
 const local = k => k.slice(Math.max(k.lastIndexOf('/'), k.lastIndexOf('#'), k.lastIndexOf(':')) + 1)
 
+const PEOPLE = new Set(['Person', 'schema:Person', 'https://schema.org/Person', 'http://schema.org/Person', 'foaf:Person', 'http://xmlns.com/foaf/0.1/Person', 'vcard:Individual', 'http://www.w3.org/2006/vcard/ns#Individual'])
+const OF_PAGE = ['mainEntityOfPage', 'isPrimaryTopicOf']
+
+// Is an organisation what this document is about? The tab is offered only then, so that a person's
+// profile that mentions an employer or a university does not get one. True when:
+//   the address names one of them (its #fragment); an address that names some other thing in the
+//   document (a person, say) means no;
+//   or the document declares one as its main thing, in either direction (mainEntity / about /
+//   primaryTopic, or the organisation's mainEntityOfPage / isPrimaryTopicOf);
+//   or the document is one node and that node is an organisation;
+//   or no person is described beside them (top level and @graph).
+function aboutOrg (json, orgs, docUri, frag) {
+  if (!orgs.length) return false
+  const abs = u => { try { return new URL(u, docUri).href } catch (e) { return String(u) } }
+  const isOne = v => { const id = idOf(v); return orgs.includes(v) || (id != null && orgs.some(o => idOf(o) != null && abs(idOf(o)) === abs(id))) }
+  const nodes = []
+  for (const top of Array.isArray(json) ? json : [json]) { if (!isObj(top)) continue; nodes.push(top); for (const g of list(top['@graph'])) if (isObj(g)) nodes.push(g) }
+  if (frag && frag.length > 1) { // the address names a thing in this document: that thing decides
+    if (orgs.some(o => idOf(o) != null && abs(idOf(o)) === docUri + frag)) return true
+    if (nodes.some(n => idOf(n) != null && abs(idOf(n)) === docUri + frag)) return false
+  }
+  for (const n of nodes) { const p = props(n); for (const k of MAIN) if (list(p[k]).some(isOne)) return true }
+  for (const o of orgs) { const p = props(o); for (const k of OF_PAGE) if (list(p[k]).some(v => { const id = typeof v === 'string' ? v : isObj(v) ? ('@id' in v ? v['@id'] : v.id) : null; return typeof id === 'string' && !id.includes('#') && abs(id) === docUri })) return true }
+  if (!Array.isArray(json) && isOrg(json)) return true
+  return !nodes.some(n => typesOf(n).some(t => PEOPLE.has(t)))
+}
+
 // The organisations a document describes, in order: the document itself and the items of its
 // @graph. Ones only mentioned deeper down (an employer, a publisher) are not counted.
 function findOrgs (json) {
@@ -123,12 +151,23 @@ const pane = {
       if (src && typeof src.text === 'string') {
         const t = src.text
         if (t.length > LABEL_MAX || !t.includes('@context') || !HINT.test(t)) return null
-        return findOrgs(JSON.parse(t)).length ? 'Organisation' : null
+        const json = JSON.parse(t)
+        let docUri = ''; let frag = ''
+        try { const u = new URL(src.url || (subject && subject.uri) || globalThis.location.href); frag = u.hash; u.hash = ''; docUri = u.href } catch (e) {}
+        return aboutOrg(json, findOrgs(json), docUri, frag) ? 'Organisation' : null
       }
       const store = context && context.session && context.session.store
       if (!store || !subject || typeof subject.doc !== 'function') return null
       const type = store.sym ? store.sym(RDF_TYPE) : { termType: 'NamedNode', value: RDF_TYPE }
-      return store.statementsMatching(null, type, null, subject.doc()).some(st => st.object && TYPES.has(st.object.value)) ? 'Organisation' : null
+      const typed = store.statementsMatching(null, type, null, subject.doc())
+      const orgs = typed.filter(st => st.object && TYPES.has(st.object.value)).map(st => st.subject.value)
+      if (!orgs.length) return null
+      if (orgs.includes(subject.uri)) return 'Organisation' // the thing asked about is one
+      if (subject.uri !== subject.doc().uri) return null // asked about some other thing in the document
+      // asked about the document: only when it says an organisation is its main thing, or describes no person
+      const main = store.statementsMatching(subject.doc(), null, null, subject.doc()).some(st => MAIN.includes(local(st.predicate.value)) && orgs.includes(st.object.value)) ||
+        store.statementsMatching(null, null, subject.doc(), subject.doc()).some(st => OF_PAGE.includes(local(st.predicate.value)) && orgs.includes(st.subject.value))
+      return main || !typed.some(st => st.object && PEOPLE.has(st.object.value)) ? 'Organisation' : null
     } catch (e) { return null }
   },
 

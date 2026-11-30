@@ -47,22 +47,22 @@ globalThis.SOLID_PANE_LIST = [
     source: 'https://github.com/solid-panes/notes'
   },
   {
+    name: 'organization-card',
+    file: 'organization-pane.js',
+    title: 'Organisation',
+    opens: 'Organisations: JSON-LD that describes an organisation (schema.org, FOAF or vCard), as a card',
+    kind: 'json',
+    trustKind: false,
+    licence: 'AGPL-3.0-or-later',
+    source: 'https://github.com/solid-panes/extension'
+  },
+  {
     name: 'person-card',
     file: 'person-pane.js',
     title: 'Person',
     opens: 'People: JSON-LD that describes a person (schema.org or FOAF), as a card',
     kind: 'json',
     needs: 'Person',
-    trustKind: false,
-    licence: 'AGPL-3.0-or-later',
-    source: 'https://github.com/solid-panes/extension'
-  },
-  {
-    name: 'organization-card',
-    file: 'organization-pane.js',
-    title: 'Organisation',
-    opens: 'Organisations: JSON-LD that describes an organisation (schema.org, FOAF or vCard), as a card',
-    kind: 'json',
     trustKind: false,
     licence: 'AGPL-3.0-or-later',
     source: 'https://github.com/solid-panes/extension'
