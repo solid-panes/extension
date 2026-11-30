@@ -35,11 +35,14 @@
 
   // "Open in SolidOS": a plain link to the SolidOS data browser with this page's address. Only a
   // link: nothing is requested unless it is clicked. Not for file: or other non-web addresses.
-  function solidosLink () {
+  function solidosLink (topic) {
+    // The address handed over: where the reader has navigated to (a #fragment), else the thing the
+    // document is about (topic, from H.detect.topic), else the document.
+    const target = () => location.hash ? location.href : location.href + (topic || '')
     if (!/^https?:$/.test(location.protocol)) return null
     const a = document.createElement('a')
     a.className = 'solidos'
-    a.href = 'https://solidos.org/docs/browser/?uri=' + encodeURIComponent(location.href)
+    a.href = 'https://solidos.org/docs/browser/?uri=' + encodeURIComponent(target())
     a.target = '_blank'
     a.rel = 'noopener noreferrer'
     a.title = 'Open this address in the SolidOS data browser, which loads panes from your tool index'
@@ -53,14 +56,14 @@
     const span = document.createElement('span')
     span.textContent = 'Open in SolidOS'
     a.append(span, svg)
-    addEventListener('hashchange', () => { a.href = 'https://solidos.org/docs/browser/?uri=' + encodeURIComponent(location.href) })
+    addEventListener('hashchange', () => { a.href = 'https://solidos.org/docs/browser/?uri=' + encodeURIComponent(target()) })
     return a
   }
 
-  // The corner: the SolidOS link and a small Viewer / Raw switch. want: { link, rawSwitch }.
+  // The corner: the SolidOS link and a small Viewer / Raw switch. want: { link, rawSwitch, topic }.
   // onMode('viewer' | 'raw') is called when the switch is used. null when there is nothing to show.
   function corner (onMode, want) {
-    const link = want.link ? solidosLink() : null
+    const link = want.link ? solidosLink(want.topic) : null
     if (!link && !want.rawSwitch) return null
     const { host, root } = pillRoot('jsonviewer-toggle')
     const dock = document.createElement('div')

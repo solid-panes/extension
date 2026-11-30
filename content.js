@@ -87,7 +87,7 @@
     const tabs = features.tabs && fits.length > 1 ? H.controls.tabBar(fits, i => select(i, true)) : null
     if (tabs) document.body.insertBefore(tabs.host, raw)
     select(active, false)
-    const corner = H.controls.corner(m => { mode = m; update() }, { link: features.solidosLink && opts.solidosLink !== false, rawSwitch: features.rawSwitch })
+    const corner = H.controls.corner(m => { mode = m; update() }, { link: features.solidosLink && opts.solidosLink !== false, rawSwitch: features.rawSwitch, topic: kind === 'json' ? H.detect.topic(text) : null })
     if (corner) document.body.append(corner)
     show()
   })().catch(e => { show(); console.warn('Pane host:', e) })

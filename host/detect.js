@@ -66,5 +66,52 @@
     return n >= 2
   }
 
-  H.detect = { page, onlyPre, kindOf }
+  // What a JSON-LD document is about, as a fragment ('#me') of this document, or null.
+  // In order: the thing declared as its main one, in either direction (the document says
+  // schema.org mainEntity or FOAF primaryTopic; or a thing says mainEntityOfPage or
+  // isPrimaryTopicOf, pointing at this document); else a thing whose @id is #me (the convention
+  // for a person); else one whose @id is #this (for a thing). Only things inside this document
+  // count: an @id elsewhere is never followed. Looks at the top level and at @graph.
+  function topic (text) {
+    if (!/#me\b|#this\b|mainEntity|rimaryTopic/.test(text)) return null // most JSON: no second parse
+    try {
+      const here = location.href.split('#')[0]
+      const local = v => {
+        const id = typeof v === 'string' ? v : v && typeof v === 'object' && !Array.isArray(v) ? v['@id'] || v.id : null
+        if (typeof id !== 'string') return null
+        const frag = id[0] === '#' ? id : id.startsWith(here + '#') ? id.slice(here.length) : null
+        return frag && /^#[^\s#]+$/.test(frag) ? frag : null
+      }
+      const data = JSON.parse(text)
+      const nodes = []
+      for (const top of Array.isArray(data) ? data : [data]) {
+        if (!top || typeof top !== 'object') continue
+        nodes.push(top)
+        if (Array.isArray(top['@graph'])) for (const n of top['@graph']) if (n && typeof n === 'object') nodes.push(n)
+      }
+      const MAIN = /^(?:(?:schema:|https?:\/\/schema\.org\/)?mainEntity|(?:foaf:|http:\/\/xmlns\.com\/foaf\/0\.1\/)?primaryTopic)$/
+      for (const n of nodes) {
+        for (const k of Object.keys(n)) {
+          if (!MAIN.test(k)) continue
+          for (const v of Array.isArray(n[k]) ? n[k] : [n[k]]) { const f = local(v); if (f) return f }
+        }
+      }
+      // the reverse direction: a thing in this document that says this document is its page
+      const OF = /^(?:(?:schema:|https?:\/\/schema\.org\/)?mainEntityOfPage|(?:foaf:|http:\/\/xmlns\.com\/foaf\/0\.1\/)?isPrimaryTopicOf)$/
+      const thisDoc = v => {
+        const id = typeof v === 'string' ? v : v && typeof v === 'object' && !Array.isArray(v) ? ('@id' in v ? v['@id'] : v.id) : null // "" means this document
+        if (typeof id !== 'string' || id.includes('#')) return false
+        try { return new URL(id, here).href === here } catch (e) { return false }
+      }
+      for (const n of nodes) {
+        const f = local(n)
+        if (!f) continue
+        for (const k of Object.keys(n)) if (OF.test(k) && (Array.isArray(n[k]) ? n[k] : [n[k]]).some(thisDoc)) return f
+      }
+      const ids = new Set(nodes.map(n => local(n)).filter(Boolean))
+      return ids.has('#me') ? '#me' : ids.has('#this') ? '#this' : null
+    } catch (e) { return null }
+  }
+
+  H.detect = { page, onlyPre, kindOf, topic }
 })()
